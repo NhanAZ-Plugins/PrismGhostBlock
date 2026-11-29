@@ -1,0 +1,102 @@
+name: Build and validate
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        php-version: ['8.4', '8.5']
+    container:
+      image: php:${{ matrix.php-version }}-cli
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Lint PHP source
+        run: find src tests -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Run tests
+        run: php tests/run.php
+
+  integration:
+    name: PHP ${{ matrix.php-version }} integration and analysis
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        php-version: ['8.4', '8.5']
+    env:
+      CUSTOMIES_ROOT: ${{ github.workspace }}/.customies
+      AXOLOTL_POCKETMINE_ROOT: ${{ github.workspace }}/.axolotl
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Validate dependency revisions
+        id: revisions
+        env:
+          CUSTOMIES_API_REF: ${{ vars.CUSTOMIES_API_REF }}
+          AXOLOTL_PM_ANALYSIS_REF: ${{ vars.AXOLOTL_PM_ANALYSIS_REF }}
+        run: |
+          set -euo pipefail
+          for name in CUSTOMIES_API_REF AXOLOTL_PM_ANALYSIS_REF; do
+            value="${!name}"
+            if [[ ! "$value" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "::error::$name must be a public 40-character commit SHA."
+              exit 1
+            fi
+          done
+          printf 'customies=%s\n' "$CUSTOMIES_API_REF" >> "$GITHUB_OUTPUT"
+          printf 'axolotl=%s\n' "$AXOLOTL_PM_ANALYSIS_REF" >> "$GITHUB_OUTPUT"
+        shell: bash
+      - name: Check out Customies
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          repository: AxolotlBucketLabs/Customies
+          ref: ${{ steps.revisions.outputs.customies }}
+          path: .customies
+          persist-credentials: false
+      - name: Check out Axolotl-MP
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          repository: axolotl-pm/PocketMine-MP
+          ref: ${{ steps.revisions.outputs.axolotl }}
+          path: .axolotl
+          persist-credentials: false
+      - name: Set up Axolotl-PM PHP
+        uses: axolotl-pm/setup-php-action@b8c3f9add4f2ad4a5e2624a1112aba899ee8db0e # 1.0.0
+        with:
+          php-version: ${{ matrix.php-version }}
+          pm-version-major: '5'
+          install-path: ./.php-bin
+      - name: Install Customies development dependencies
+        run: composer install --working-dir=.customies --prefer-dist --no-interaction --no-progress --no-scripts --no-plugins
+      - name: Install Axolotl-MP production dependencies
+        run: composer install --working-dir=.axolotl --no-dev --prefer-dist --no-interaction --no-progress --no-scripts --no-plugins
+      - name: Run Axolotl-MP registration and packet integration checks
+        run: php tests/integration/run.php
+      - name: Analyze source and tests at maximum level
+        run: php .customies/vendor/phpstan/phpstan/phpstan.phar analyse --configuration=phpstan.neon.dist --no-progress
+
+  build:
+    needs: [tests, integration]
+    strategy:
+      fail-fast: false
+      matrix:
+        php-version: ['8.4', '8.5']
+    uses: AxolotlBucketLabs/DevTools/.github/workflows/build-plugin.yml@ced366aefd00f3023100319bb69bc1d650a91ccc # v4.1.3
+    with:
+      php-version: ${{ matrix.php-version }}
+      project: .
