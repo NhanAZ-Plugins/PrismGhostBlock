@@ -127,6 +127,8 @@ jobs:
         shell: bash
       - name: Run Golem block and packet scenario
         run: composer run test:golem
+        env:
+          GOLEM_POCKETMINE: axolotl-pm/PocketMine-MP@5.51.2
 
   build:
     needs: [tests, integration]

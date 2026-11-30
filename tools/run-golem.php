@@ -17,8 +17,13 @@ foreach ($serverRoots as $root) {
 	}
 }
 
-if ($serverPhar === false) {
-	fwrite(STDERR, "Build official Axolotl-MP and set AXOLOTL_POCKETMINE_ROOT to its checkout.\n");
+$golemPocketMine = getenv('GOLEM_POCKETMINE');
+$golemPocketMine = $golemPocketMine === false ? '' : trim($golemPocketMine);
+$serverArgument = $golemPocketMine !== ''
+	? '--pocketmine=' . $golemPocketMine
+	: ($serverPhar !== false ? '--phar=' . $serverPhar : null);
+if ($serverArgument === null) {
+	fwrite(STDERR, "Set GOLEM_POCKETMINE to an official Axolotl-MP release or build official Axolotl-MP and set AXOLOTL_POCKETMINE_ROOT.\n");
 	exit(2);
 }
 
@@ -33,7 +38,7 @@ $command = [
 	$golem,
 	'--path=' . $projectRoot,
 	'--tests=' . $projectRoot . DIRECTORY_SEPARATOR . 'tests' . DIRECTORY_SEPARATOR . 'golem',
-	'--phar=' . $serverPhar,
+	$serverArgument,
 	'--timeout=600'
 ];
 $process = proc_open($command, [STDIN, STDOUT, STDERR], $pipes, $projectRoot);
