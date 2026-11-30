@@ -15,6 +15,11 @@
       "PrismGhostBlock\\": "src/PrismGhostBlock/"
     }
   },
+  "autoload-dev": {
+    "psr-4": {
+      "AxolotlBucketLabs\\ResourcePackManager\\": "virions/ResourcePackManager/src/AxolotlBucketLabs/ResourcePackManager/"
+    }
+  },
   "config": {
     "allow-plugins": false,
     "platform": {

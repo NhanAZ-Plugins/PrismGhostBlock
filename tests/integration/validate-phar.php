@@ -26,9 +26,22 @@ if(!class_exists($mainClass) || !str_starts_with((string) (new ReflectionClass($
 }
 
 $phar = new Phar($artifact);
-foreach(["plugin.yml", "resources/pack.zip", "src/PrismGhostBlock/block/BlockRegistrar.php"] as $entry){
+foreach(["plugin.yml", "resources/pack.zip", "src/PrismGhostBlock/block/BlockRegistrar.php", "META-INF/virions/ResourcePackManager/LICENSE"] as $entry){
 	if(!$phar->offsetExists($entry)){
 		throw new RuntimeException("PrismGhostBlock PHAR is missing $entry");
 	}
+}
+$hasResourcePackManager = false;
+foreach(new RecursiveIteratorIterator($phar) as $entry){
+	if(!$entry instanceof PharFileInfo){
+		continue;
+	}
+	if(str_contains($entry->getPathname(), "/_DevTools/ResourcePackManager_") && str_ends_with($entry->getPathname(), "/ResourcePackManager.php")){
+		$hasResourcePackManager = true;
+		break;
+	}
+}
+if(!$hasResourcePackManager){
+	throw new RuntimeException("PrismGhostBlock PHAR does not contain the shaded ResourcePackManager virion");
 }
 fwrite(STDOUT, "Axolotl-MP loaded PrismGhostBlock and its resource pack from the PHAR.\n");

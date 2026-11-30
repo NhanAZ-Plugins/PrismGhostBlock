@@ -10,9 +10,9 @@ PrismGhostBlock registers two custom blocks through the public AxolotlBucketLabs
 
 ## Build and install
 
-Build the plugin with [DevTools](https://github.com/AxolotlBucketLabs/DevTools). Install `build/PrismGhostBlock.phar` and a compatible Customies plugin in the server's `plugins/` directory, then restart the server.
+Build the plugin with [DevTools](https://github.com/AxolotlBucketLabs/DevTools) and ResourcePackManager v2.0.0. Install `build/PrismGhostBlock.phar` and a compatible Customies plugin in the server's `plugins/` directory, then restart the server.
 
-The plugin loads during `STARTUP` so it registers block types before Axolotl-MP closes custom content registration. It adds `resources/pack.zip` to the server resource pack stack. The server does not require clients to accept the pack. Without it, the block textures and display names are unavailable.
+The plugin loads during `STARTUP` so it registers block types before Axolotl-MP closes custom content registration. ResourcePackManager adds `resources/pack.zip` to the server resource pack stack. The server does not require clients to accept the pack. Without it, the block textures and display names are unavailable.
 
 ## Blocks
 
@@ -34,6 +34,7 @@ Install Composer dependencies, then run the repository checks and maximum-level 
 ```sh
 export CUSTOMIES_ROOT=/path/to/Customies
 export AXOLOTL_POCKETMINE_ROOT=/path/to/Axolotl-MP
+git clone --branch v2.0.0 https://github.com/AxolotlBucketLabs/ResourcePackManager virions/ResourcePackManager
 composer run check
 ```
 

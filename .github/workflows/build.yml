@@ -36,6 +36,13 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+      - name: Check out ResourcePackManager v2.0.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: AxolotlBucketLabs/ResourcePackManager
+          ref: 926b6a9ef1993e6445abb09d6db14f11867ae027 # ResourcePackManager v2.0.0
+          path: virions/ResourcePackManager
+          persist-credentials: false
       - name: Validate dependency revisions
         id: revisions
         env:

@@ -6,6 +6,7 @@ namespace PrismGhostBlock;
 
 use AxolotlBucketLabs\Customies\Customies;
 use AxolotlBucketLabs\Customies\registry\BlockRegistry;
+use AxolotlBucketLabs\ResourcePackManager\ResourcePackManager;
 use pocketmine\block\tile\TileFactory;
 use pocketmine\plugin\PluginBase;
 use pocketmine\plugin\PluginException;
@@ -18,6 +19,7 @@ use Symfony\Component\Filesystem\Path;
 
 final class Loader extends PluginBase{
 	private BlockRegistry $blocks;
+	private ?string $packPath = null;
 
 	protected function onLoad() : void{
 		$this->saveResource("pack.zip");
@@ -44,8 +46,16 @@ final class Loader extends PluginBase{
 			throw new PluginException("Could not load PrismGhostBlock's resource pack", 0, $e);
 		}
 
-		$manager = $this->getServer()->getResourcePackManager();
-		$manager->setResourceStack([...$manager->getResourceStack(), $pack]);
+		$resourcePackManager = $this->getServer()->getResourcePackManager();
+		ResourcePackManager::register($this, $packPath, $resourcePackManager->resourcePacksRequired());
+		$this->packPath = $packPath;
+	}
+
+	protected function onDisable() : void{
+		if($this->packPath !== null){
+			ResourcePackManager::unregister($this, $this->packPath);
+			$this->packPath = null;
+		}
 	}
 
 	public function getBlockRegistry() : BlockRegistry{
