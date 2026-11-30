@@ -39,7 +39,7 @@ composer run check
 
 Local static analysis and integration checks use source checkouts. Set `CUSTOMIES_ROOT` and `AXOLOTL_POCKETMINE_ROOT` to compatible public Customies and official Axolotl-MP checkouts. GitHub Actions pins both dependencies to public commit SHAs in [the quality workflow](.github/workflows/build.yml).
 
-GitHub Actions builds the plugin and Customies PHARs, then runs the plugin loader and Golem scenario against the pinned official Axolotl-MP commit.
+GitHub Actions runs the PHP 8.4 checks, builds the plugin with DevTools, and loads the PHAR through the pinned official Axolotl-MP revision.
 
 ## License
 

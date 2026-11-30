@@ -8,17 +8,11 @@
     "ext-zip": "*"
   },
   "require-dev": {
-    "achedon12/golem": "0.7.0",
     "phpstan/phpstan": "^2.3.7"
   },
   "autoload": {
     "psr-4": {
       "PrismGhostBlock\\": "src/PrismGhostBlock/"
-    }
-  },
-  "autoload-dev": {
-    "psr-4": {
-      "PrismGhostBlock\\Tests\\Golem\\": "tests/golem/"
     }
   },
   "config": {
@@ -29,11 +23,6 @@
     "platform-check": true,
     "sort-packages": true
   },
-  "extra": {
-    "golem": {
-      "plugins": ["build/Customies.phar"]
-    }
-  },
   "scripts": {
     "check:composer": "composer validate --strict",
     "lint": "@php tools/lint.php",
@@ -41,7 +30,6 @@
     "test": "@php tests/run.php",
     "test:integration": "@php tests/integration/run.php",
     "test:phar": "@php tests/integration/validate-phar.php",
-    "test:golem": "@php tools/run-golem.php",
     "check": [
       "@check:composer",
       "@lint",

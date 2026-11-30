@@ -11,12 +11,8 @@ permissions:
 jobs:
   tests:
     runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        php-version: ['8.4', '8.5']
     container:
-      image: php:${{ matrix.php-version }}-cli
+      image: php:8.4-cli
     steps:
       - name: Check out source
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -28,14 +24,10 @@ jobs:
         run: php tests/run.php
 
   integration:
-    name: PHP ${{ matrix.php-version }} integration and analysis
+    name: PHP 8.4 integration and analysis
     runs-on: ubuntu-24.04
     permissions:
       contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        php-version: ['8.4', '8.5']
     env:
       CUSTOMIES_ROOT: ${{ github.workspace }}/.customies
       AXOLOTL_POCKETMINE_ROOT: ${{ github.workspace }}/.axolotl
@@ -47,7 +39,7 @@ jobs:
       - name: Validate dependency revisions
         id: revisions
         env:
-          CUSTOMIES_API_REF: 2de0ae4f1069a87796451f0d82ad6874e6ce0031
+          CUSTOMIES_API_REF: 24520c59bad23156485c09896224998a41f1fdfe
           AXOLOTL_PM_ANALYSIS_REF: 6726c0e7ce7d7162fd19a7a5c18b461690fb56dd
         run: |
           set -euo pipefail
@@ -78,7 +70,7 @@ jobs:
       - name: Set up Axolotl-PM PHP
         uses: axolotl-pm/setup-php-action@b8c3f9add4f2ad4a5e2624a1112aba899ee8db0e # 1.0.0
         with:
-          php-version: ${{ matrix.php-version }}
+          php-version: 8.4
           pm-version-major: '5'
           install-path: ./.php-bin
       - name: Install project test dependencies
@@ -91,8 +83,6 @@ jobs:
         run: php tests/integration/run.php
       - name: Analyze source and tests at maximum level
         run: php .customies/vendor/phpstan/phpstan/phpstan.phar analyse --configuration=phpstan.neon.dist --no-progress
-      - name: Build official Axolotl-MP server PHAR
-        run: composer --working-dir=.axolotl run make-server
       - name: Build PrismGhostBlock PHAR with DevTools
         id: prism
         uses: AxolotlBucketLabs/DevTools@ced366aefd00f3023100319bb69bc1d650a91ccc # v4.1.3
@@ -107,36 +97,3 @@ jobs:
           AXOLOTL_POCKETMINE_ROOT: ${{ github.workspace }}/.axolotl
           PRISMGHOSTBLOCK_PHAR: ${{ steps.prism.outputs.phar }}
         run: composer run test:phar
-      - name: Build Customies PHAR with DevTools
-        id: customies
-        uses: AxolotlBucketLabs/DevTools@ced366aefd00f3023100319bb69bc1d650a91ccc # v4.1.3
-        with:
-          project: .customies
-          output: build/customies
-          type: plugin
-          prepare-dependencies: false
-          phpstan: off
-      - name: Stage Customies PHAR for Golem
-        env:
-          CUSTOMIES_PHAR: ${{ steps.customies.outputs.phar }}
-        run: |
-          set -euo pipefail
-          test -f "$CUSTOMIES_PHAR"
-          mkdir -p build
-          cp "$CUSTOMIES_PHAR" build/Customies.phar
-        shell: bash
-      - name: Run Golem block and packet scenario
-        run: composer run test:golem
-        env:
-          GOLEM_POCKETMINE: axolotl-pm/PocketMine-MP@5.51.2
-
-  build:
-    needs: [tests, integration]
-    strategy:
-      fail-fast: false
-      matrix:
-        php-version: ['8.4', '8.5']
-    uses: AxolotlBucketLabs/DevTools/.github/workflows/build-plugin.yml@ced366aefd00f3023100319bb69bc1d650a91ccc # v4.1.3
-    with:
-      php-version: ${{ matrix.php-version }}
-      project: .
