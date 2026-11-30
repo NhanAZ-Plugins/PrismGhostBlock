@@ -4,7 +4,7 @@ PrismGhostBlock registers two custom blocks through the public AxolotlBucketLabs
 
 ## Requirements
 
-- Axolotl-MP with the dynamic custom content registry API.
+- Official Axolotl-MP with its supported block runtime and network packet APIs.
 - Customies with the `BlockRegistry` API.
 - A Bedrock client that accepts the bundled resource pack.
 
@@ -29,18 +29,18 @@ The ghost appearance is sent through Bedrock's secondary block layer. PrismGhost
 
 Place the plugin folder in the server's `plugins/` directory with DevTools installed as a PHAR. Run `/devtools doctor PrismGhostBlock` and `/devtools build PrismGhostBlock` from the server console or as an operator. Build artifacts are written to `build/`.
 
-For unit and integration tests and maximum-level PHPStan analysis, use Customies and Axolotl-MP source checkouts with Composer dependencies installed:
+Install Composer dependencies, then run the repository checks and maximum-level PHPStan analysis:
 
 ```sh
 export CUSTOMIES_ROOT=/path/to/Customies
 export AXOLOTL_POCKETMINE_ROOT=/path/to/Axolotl-MP
-php tests/run.php
-php tests/integration/run.php
-php "$CUSTOMIES_ROOT/vendor/phpstan/phpstan/phpstan.phar" analyse --configuration=phpstan.neon.dist --no-progress
+composer run check
 ```
 
-The GitHub Actions integration matrix requires repository variables `CUSTOMIES_API_REF` and `AXOLOTL_PM_ANALYSIS_REF`, each set to a publicly fetchable 40-character commit SHA. The job fails if either variable is missing or invalid.
+Local static analysis and integration checks use source checkouts. Set `CUSTOMIES_ROOT` and `AXOLOTL_POCKETMINE_ROOT` to compatible public Customies and official Axolotl-MP checkouts. GitHub Actions pins both dependencies to public commit SHAs in [the quality workflow](.github/workflows/build.yml).
+
+GitHub Actions builds the plugin and Customies PHARs, then runs the plugin loader and Golem scenario against the pinned official Axolotl-MP commit.
 
 ## License
 
-GPL-3.0-or-later. See [LICENSE](LICENSE).
+GPL-3.0-or-later. See [LICENSE](LICENSE) and [asset attribution](ASSET_ATTRIBUTION.md).

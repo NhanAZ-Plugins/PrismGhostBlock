@@ -1,0 +1,149 @@
+{
+    "_readme": [
+        "This file locks the dependencies of your project to a known state",
+        "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
+        "This file is @generated automatically"
+    ],
+    "content-hash": "5fc66127f40bf6677663c883da965918",
+    "packages": [],
+    "packages-dev": [
+        {
+            "name": "achedon12/golem",
+            "version": "v0.7.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/achedon12/golem.git",
+                "reference": "18c86ea25b1d67fa9ceb6079c46ade2f8f99fc31"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/achedon12/golem/zipball/18c86ea25b1d67fa9ceb6079c46ade2f8f99fc31",
+                "reference": "18c86ea25b1d67fa9ceb6079c46ade2f8f99fc31",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^8.1"
+            },
+            "require-dev": {
+                "phpstan/phpstan": "^2.1",
+                "pocketmine/pocketmine-mp": "^5.44"
+            },
+            "bin": [
+                "bin/golem"
+            ],
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Golem\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Achedon12",
+                    "homepage": "https://github.com/achedon12"
+                }
+            ],
+            "description": "Integration tests for PocketMine-MP plugins: a real server, simulated players, one command.",
+            "homepage": "https://github.com/achedon12/golem",
+            "keywords": [
+                "bedrock",
+                "fake-player",
+                "integration-testing",
+                "minecraft",
+                "pmmp",
+                "pocketmine",
+                "pocketmine-mp",
+                "test-framework",
+                "testing"
+            ],
+            "support": {
+                "docs": "https://github.com/achedon12/golem/tree/main/docs",
+                "issues": "https://github.com/achedon12/golem/issues",
+                "source": "https://github.com/achedon12/golem"
+            },
+            "time": "2026-10-08T13:13:46+00:00"
+        },
+        {
+            "name": "phpstan/phpstan",
+            "version": "2.3.7",
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/phpstan/phpstan/zipball/90c91c2498849ab8cc4e873864bbf1cb2bf6ea12",
+                "reference": "90c91c2498849ab8cc4e873864bbf1cb2bf6ea12",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^7.4|^8.0"
+            },
+            "conflict": {
+                "phpstan/phpstan-shim": "*"
+            },
+            "bin": [
+                "phpstan",
+                "phpstan.phar"
+            ],
+            "type": "library",
+            "autoload": {
+                "files": [
+                    "bootstrap.php"
+                ]
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Ondřej Mirtes"
+                },
+                {
+                    "name": "Markus Staab"
+                },
+                {
+                    "name": "Vincent Langlet"
+                }
+            ],
+            "description": "PHPStan - PHP Static Analysis Tool",
+            "keywords": [
+                "dev",
+                "static analysis"
+            ],
+            "support": {
+                "docs": "https://phpstan.org/user-guide/getting-started",
+                "forum": "https://github.com/phpstan/phpstan/discussions",
+                "issues": "https://github.com/phpstan/phpstan/issues",
+                "security": "https://github.com/phpstan/phpstan/security/policy",
+                "source": "https://github.com/phpstan/phpstan-src"
+            },
+            "funding": [
+                {
+                    "url": "https://github.com/ondrejmirtes",
+                    "type": "github"
+                },
+                {
+                    "url": "https://github.com/phpstan",
+                    "type": "github"
+                }
+            ],
+            "time": "2026-11-19T10:31:11+00:00"
+        }
+    ],
+    "aliases": [],
+    "minimum-stability": "stable",
+    "stability-flags": {},
+    "prefer-stable": false,
+    "prefer-lowest": false,
+    "platform": {
+        "php": "^8.4",
+        "ext-zip": "*"
+    },
+    "platform-dev": {},
+    "platform-overrides": {
+        "php": "8.4.0"
+    },
+    "plugin-api-version": "2.9.0"
+}

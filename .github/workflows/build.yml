@@ -47,8 +47,8 @@ jobs:
       - name: Validate dependency revisions
         id: revisions
         env:
-          CUSTOMIES_API_REF: ${{ vars.CUSTOMIES_API_REF }}
-          AXOLOTL_PM_ANALYSIS_REF: ${{ vars.AXOLOTL_PM_ANALYSIS_REF }}
+          CUSTOMIES_API_REF: 2de0ae4f1069a87796451f0d82ad6874e6ce0031
+          AXOLOTL_PM_ANALYSIS_REF: 6726c0e7ce7d7162fd19a7a5c18b461690fb56dd
         run: |
           set -euo pipefail
           for name in CUSTOMIES_API_REF AXOLOTL_PM_ANALYSIS_REF; do
@@ -81,6 +81,8 @@ jobs:
           php-version: ${{ matrix.php-version }}
           pm-version-major: '5'
           install-path: ./.php-bin
+      - name: Install project test dependencies
+        run: composer install --prefer-dist --no-interaction --no-progress --no-scripts --no-plugins
       - name: Install Customies development dependencies
         run: composer install --working-dir=.customies --prefer-dist --no-interaction --no-progress --no-scripts --no-plugins
       - name: Install Axolotl-MP production dependencies
@@ -89,6 +91,42 @@ jobs:
         run: php tests/integration/run.php
       - name: Analyze source and tests at maximum level
         run: php .customies/vendor/phpstan/phpstan/phpstan.phar analyse --configuration=phpstan.neon.dist --no-progress
+      - name: Build official Axolotl-MP server PHAR
+        run: composer --working-dir=.axolotl run make-server
+      - name: Build PrismGhostBlock PHAR with DevTools
+        id: prism
+        uses: AxolotlBucketLabs/DevTools@ced366aefd00f3023100319bb69bc1d650a91ccc # v4.1.3
+        with:
+          project: .
+          output: build/prism
+          type: plugin
+          prepare-dependencies: false
+          phpstan: off
+      - name: Load PrismGhostBlock PHAR through Axolotl-MP
+        env:
+          AXOLOTL_POCKETMINE_ROOT: ${{ github.workspace }}/.axolotl
+          PRISMGHOSTBLOCK_PHAR: ${{ steps.prism.outputs.phar }}
+        run: composer run test:phar
+      - name: Build Customies PHAR with DevTools
+        id: customies
+        uses: AxolotlBucketLabs/DevTools@ced366aefd00f3023100319bb69bc1d650a91ccc # v4.1.3
+        with:
+          project: .customies
+          output: build/customies
+          type: plugin
+          prepare-dependencies: false
+          phpstan: off
+      - name: Stage Customies PHAR for Golem
+        env:
+          CUSTOMIES_PHAR: ${{ steps.customies.outputs.phar }}
+        run: |
+          set -euo pipefail
+          test -f "$CUSTOMIES_PHAR"
+          mkdir -p build
+          cp "$CUSTOMIES_PHAR" build/Customies.phar
+        shell: bash
+      - name: Run Golem block and packet scenario
+        run: composer run test:golem
 
   build:
     needs: [tests, integration]

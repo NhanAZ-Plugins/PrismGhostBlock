@@ -1,0 +1,53 @@
+{
+  "name": "nhanaz-plugins/prism-ghost-block",
+  "description": "Ghost and invisible custom blocks for Axolotl-MP.",
+  "type": "project",
+  "license": "GPL-3.0-or-later",
+  "require": {
+    "php": "^8.4",
+    "ext-zip": "*"
+  },
+  "require-dev": {
+    "achedon12/golem": "0.7.0",
+    "phpstan/phpstan": "^2.3.7"
+  },
+  "autoload": {
+    "psr-4": {
+      "PrismGhostBlock\\": "src/PrismGhostBlock/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "PrismGhostBlock\\Tests\\Golem\\": "tests/golem/"
+    }
+  },
+  "config": {
+    "allow-plugins": false,
+    "platform": {
+      "php": "8.4.0"
+    },
+    "platform-check": true,
+    "sort-packages": true
+  },
+  "extra": {
+    "golem": {
+      "plugins": ["build/Customies.phar"]
+    }
+  },
+  "scripts": {
+    "check:composer": "composer validate --strict",
+    "lint": "@php tools/lint.php",
+    "analyse": "@php vendor/bin/phpstan analyse --configuration=phpstan.neon.dist --no-progress",
+    "test": "@php tests/run.php",
+    "test:integration": "@php tests/integration/run.php",
+    "test:phar": "@php tests/integration/validate-phar.php",
+    "test:golem": "@php vendor/bin/golem --path=. --tests=tests/golem --phar=.dependencies/Axolotl-MP/PocketMine-MP.phar --timeout=600",
+    "check": [
+      "@check:composer",
+      "@lint",
+      "@analyse",
+      "@test",
+      "@test:integration"
+    ]
+  }
+}
