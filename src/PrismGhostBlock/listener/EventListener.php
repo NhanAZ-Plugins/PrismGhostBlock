@@ -1,232 +1,258 @@
 <?php
 
+declare(strict_types=1);
+
 namespace PrismGhostBlock\listener;
 
-use customiesdevs\customies\block\CustomiesBlockFactory;
-use muqsit\asynciterator\handler\AsyncForeachResult;
 use pocketmine\block\Air;
-use pocketmine\block\tile\Tile;
-use pocketmine\block\VanillaBlocks;
+use pocketmine\block\Block;
 use pocketmine\event\EventPriority;
+use pocketmine\event\player\PlayerMoveEvent;
 use pocketmine\event\player\PlayerPostChunkSendEvent;
+use pocketmine\event\player\PlayerViewDistanceChangeEvent;
 use pocketmine\event\server\DataPacketSendEvent;
 use pocketmine\math\Vector3;
-use pocketmine\network\mcpe\convert\BlockTranslator;
 use pocketmine\network\mcpe\NetworkSession;
 use pocketmine\network\mcpe\protocol\types\BlockPosition;
 use pocketmine\network\mcpe\protocol\UpdateBlockPacket;
 use pocketmine\player\Player;
 use pocketmine\world\format\Chunk;
 use pocketmine\world\World;
+use PrismGhostBlock\block\BlockRegistrar;
 use PrismGhostBlock\block\GhostBlock;
 use PrismGhostBlock\Loader;
+use PrismGhostBlock\OverlayTracker;
 use PrismGhostBlock\tile\GhostBlockTile;
 
-class EventListener
-{
-    public function __construct(
-        private Loader $loader
-    )
-    {
-        $this->loader->getServer()->getPluginManager()->registerEvent(
-            DataPacketSendEvent::class,
-            $this->onDataPacketSend(...),
-            EventPriority::LOWEST,
-            $this->loader,
-        );
-        $this->loader->getServer()->getPluginManager()->registerEvent(
-            PlayerPostChunkSendEvent::class,
-            $this->onPlayerPostChunkSend(...),
-            EventPriority::LOWEST,
-            $this->loader,
-        );
-    }
+final class EventListener{
+	private Block $ghostBlockPrototype;
+	private Block $invisibleBlockPrototype;
+	private OverlayTracker $overlayTracker;
 
-    /**
-     * @param DataPacketSendEvent $ev
-     * @return void
-     */
-    public function onDataPacketSend(DataPacketSendEvent $ev): void
-    {
-        $packets = $ev->getPackets();
-        $targets = $ev->getTargets();
+	public function __construct(private Loader $loader){
+		$this->ghostBlockPrototype = $loader->getBlockRegistry()->get(BlockRegistrar::GHOST_BLOCK_ID);
+		$this->invisibleBlockPrototype = $loader->getBlockRegistry()->get(BlockRegistrar::INVISIBLE_BLOCK_ID);
+		$this->overlayTracker = new OverlayTracker();
 
-        foreach ($packets as $packet) {
-            foreach ($targets as $origin) {
-                if (!$packet instanceof UpdateBlockPacket) {
-                    // If the packet is not an UpdateBlockPacket, we do not handle this event.
-                    continue;
-                }
+		$pluginManager = $loader->getServer()->getPluginManager();
+		$pluginManager->registerEvent(DataPacketSendEvent::class, $this->onDataPacketSend(...), EventPriority::LOWEST, $loader);
+		$pluginManager->registerEvent(PlayerMoveEvent::class, $this->onPlayerMove(...), EventPriority::LOWEST, $loader);
+		$pluginManager->registerEvent(PlayerPostChunkSendEvent::class, $this->onPlayerPostChunkSend(...), EventPriority::LOWEST, $loader);
+		$pluginManager->registerEvent(PlayerViewDistanceChangeEvent::class, $this->onPlayerViewDistanceChange(...), EventPriority::LOWEST, $loader);
+	}
 
-                if ($packet->dataLayerId === UpdateBlockPacket::DATA_LAYER_LIQUID) {
-                    // If the packet is for the liquid data layer, we do not handle this event.
-                    continue;
-                }
+	public function onDataPacketSend(DataPacketSendEvent $event) : void{
+		foreach($event->getPackets() as $packet){
+			if(!$packet instanceof UpdateBlockPacket || $packet->dataLayerId === UpdateBlockPacket::DATA_LAYER_LIQUID){
+				continue;
+			}
 
-                if (!$origin->isConnected()) {
-                    // If the origin is not connected, we do not handle this event.
-                    continue;
-                }
+			$targets = $event->getTargets();
+			$broadcastWorld = null;
+			foreach($targets as $target){
+				$targetPlayer = $target->getPlayer();
+				if($targetPlayer === null){
+					continue;
+				}
+				if($broadcastWorld !== null && $broadcastWorld !== $targetPlayer->getWorld()){
+					continue 2;
+				}
+				$broadcastWorld = $targetPlayer->getWorld();
+			}
 
-                $player = $origin->getPlayer();
-                if ($player == null) {
-                    // If the origin is not a player, we do not handle this event.
-                    continue;
-                }
+			foreach($targets as $session){
+				if(!$session->isConnected()){
+					continue;
+				}
+				$player = $session->getPlayer();
+				if($player !== null){
+					$this->processPacket($session, $player, $packet);
+				}
+			}
+		}
+	}
 
-                $this->processPacket($origin, $packet);
-            }
-        }
-    }
+	private function processPacket(NetworkSession $session, Player $player, UpdateBlockPacket $packet) : void{
+		$world = $player->getWorld();
+		$this->overlayTracker->enterWorld($session, $world);
+		$position = new Vector3(
+			$packet->blockPosition->getX(),
+			$packet->blockPosition->getY(),
+			$packet->blockPosition->getZ()
+		);
+		$block = $world->getBlock($position);
+		if(!$block instanceof GhostBlock){
+			if($this->overlayTracker->forget(
+				$session,
+				$world,
+				self::positionKey($position),
+				$position->getFloorX() >> 4,
+				$position->getFloorZ() >> 4
+			)){
+				$session->sendDataPacket(UpdateBlockPacket::create(
+					$packet->blockPosition,
+					$session->getTypeConverter()->getBlockTranslator()->internalIdToNetworkId(\pocketmine\block\VanillaBlocks::AIR()->getStateId()),
+					UpdateBlockPacket::FLAG_NETWORK,
+					UpdateBlockPacket::DATA_LAYER_LIQUID
+				));
+			}
+			$this->refreshGhostNeighbors($session, $position, $world);
+			return;
+		}
 
-    /**
-     * @param NetworkSession $origin
-     * @param UpdateBlockPacket $packet
-     * @return void
-     */
-    private function processPacket(NetworkSession $origin, UpdateBlockPacket $packet): void
-    {
-        $world = $origin->getPlayer()->getWorld();
-        $position = new Vector3($packet->blockPosition->getX(), $packet->blockPosition->getY(), $packet->blockPosition->getZ());
+		[$primary, $overlay] = $this->processBlock($session, $position, $world);
+		$packet->blockRuntimeId = $primary->blockRuntimeId;
+		$packet->dataLayerId = UpdateBlockPacket::DATA_LAYER_NORMAL;
+		$session->sendDataPacket($overlay);
+		$this->refreshGhostNeighbors($session, $position, $world);
+	}
 
-        $block = $world->getBlock($position);
-        $translator = $origin->getTypeConverter()->getBlockTranslator();
+	public function onPlayerMove(PlayerMoveEvent $event) : void{
+		$from = $event->getFrom();
+		$to = $event->getTo();
+		if(
+			$from->getWorld() === $to->getWorld() &&
+			($from->getFloorX() >> 4) === ($to->getFloorX() >> 4) &&
+			($from->getFloorZ() >> 4) === ($to->getFloorZ() >> 4)
+		){
+			return;
+		}
 
-        if (!$block instanceof GhostBlock) {
-            $origin->sendDataPacket(UpdateBlockPacket::create(
-                $packet->blockPosition,
-                $translator->internalIdToNetworkId(VanillaBlocks::AIR()->getStateId()),
-                UpdateBlockPacket::FLAG_NETWORK,
-                UpdateBlockPacket::DATA_LAYER_LIQUID
-            ));
-            return;
-        }
+		$player = $event->getPlayer();
+		$this->updateViewArea($player, $to->getWorld(), $to, $player->getViewDistance());
+	}
 
-        [$primary, $secondary] = $this->processBlock(
-            $position,
-            $world,
-            $translator
-        );
+	public function onPlayerPostChunkSend(PlayerPostChunkSendEvent $event) : void{
+		$player = $event->getPlayer();
+		$world = $player->getWorld();
+		$this->updateViewArea($player, $world, $player->getPosition(), $player->getViewDistance());
+		$chunk = $world->getChunk($event->getChunkX(), $event->getChunkZ());
+		if(!$chunk instanceof Chunk){
+			return;
+		}
 
-        $packet->blockRuntimeId = $primary->blockRuntimeId;
-        $packet->dataLayerId = UpdateBlockPacket::DATA_LAYER_NORMAL;
+		foreach($chunk->getTiles() as $tile){
+			if(!$player->isConnected()){
+				break;
+			}
+			if($tile instanceof GhostBlockTile){
+				$this->processSendingChunk($tile, $player);
+			}
+		}
+	}
 
-        $origin->sendDataPacket($secondary);
-    }
+	public function onPlayerViewDistanceChange(PlayerViewDistanceChangeEvent $event) : void{
+		$player = $event->getPlayer();
+		$this->updateViewArea($player, $player->getWorld(), $player->getPosition(), $event->getNewDistance());
+	}
 
-    /**
-     * @param PlayerPostChunkSendEvent $ev
-     * @return void
-     */
-    public function onPlayerPostChunkSend(PlayerPostChunkSendEvent $ev): void
-    {
-        $player = $ev->getPlayer();
-        $world = $player->getWorld();
+	private function updateViewArea(Player $player, World $world, Vector3 $position, int $viewDistance) : void{
+		if($viewDistance < 0){
+			return;
+		}
+		$this->overlayTracker->updateViewArea(
+			$player->getNetworkSession(),
+			$world,
+			$position->getFloorX() >> 4,
+			$position->getFloorZ() >> 4,
+			$viewDistance
+		);
+	}
 
-        $chunk = $world->getChunk($ev->getChunkX(), $ev->getChunkZ());
-        if (!$chunk instanceof Chunk) {
-            return;
-        }
+	private function processSendingChunk(GhostBlockTile $tile, Player $player) : void{
+		$position = $tile->getPosition();
+		$world = $player->getWorld();
+		$block = $world->getBlock($position);
+		if(!$block instanceof GhostBlock){
+			return;
+		}
 
-        $tiles = $chunk->getTiles();
-        if (empty($tiles)) {
-            return;
-        }
+		$session = $player->getNetworkSession();
+		$runtimeId = $session->getTypeConverter()->getBlockTranslator()->internalIdToNetworkId($block->getStateId());
+		$session->sendDataPacket(UpdateBlockPacket::create(
+			new BlockPosition($position->getFloorX(), $position->getFloorY(), $position->getFloorZ()),
+			$runtimeId,
+			UpdateBlockPacket::FLAG_NETWORK,
+			UpdateBlockPacket::DATA_LAYER_NORMAL
+		));
+	}
 
-        $asyncIterator = Loader::getInstance()->getAsyncIterator();
-        if ($asyncIterator !== null) {
-            $asyncIterator->forEach(new \ArrayIterator($tiles))->as(function (mixed $k, Tile $tile) use ($player): AsyncForeachResult {
-                if (!$player->isConnected()) {
-                    return AsyncForeachResult::INTERRUPT();
-                }
+	private function refreshGhostNeighbors(NetworkSession $session, Vector3 $position, World $world) : void{
+		/** @var list<array{Vector3, int}> $queue */
+		$queue = [];
+		foreach($position->sidesArray() as $adjacentPosition){
+			if($world->getBlock($adjacentPosition) instanceof GhostBlock){
+				$queue[] = [$adjacentPosition, 1];
+			}
+		}
 
-                if (!$tile instanceof GhostBlockTile) {
-                    return AsyncForeachResult::CONTINUE();
-                }
+		/** @var array<string, true> $visited */
+		$visited = [];
+		for($index = 0; isset($queue[$index]); ++$index){
+			[$ghostPosition, $distance] = $queue[$index];
+			$key = self::positionKey($ghostPosition);
+			if(isset($visited[$key])){
+				continue;
+			}
+			$visited[$key] = true;
 
-                $this->processSendingChunk($tile, $player);
-                return AsyncForeachResult::CONTINUE();
-            });
-            return;
-        }
+			[, $overlay] = $this->processBlock($session, $ghostPosition, $world);
+			$session->sendDataPacket($overlay);
+			if($distance >= 3){
+				continue;
+			}
+			foreach($ghostPosition->sidesArray() as $neighborPosition){
+				if($world->getBlock($neighborPosition) instanceof GhostBlock){
+					$queue[] = [$neighborPosition, $distance + 1];
+				}
+			}
+		}
+	}
 
-        foreach ($tiles as $tile) {
-            if (!$player->isConnected()) {
-                break;
-            }
+	/** @return array{UpdateBlockPacket, UpdateBlockPacket} */
+	private function processBlock(NetworkSession $session, Vector3 $position, World $world) : array{
+		$fallback = null;
+		$found = null;
+		foreach($position->sidesArray() as $adjacentPosition){
+			$adjacentBlock = $world->getBlock($adjacentPosition);
+			if($adjacentBlock instanceof Air){
+				continue;
+			}
+			if(!$adjacentBlock instanceof GhostBlock){
+				$fallback = $adjacentBlock;
+				break;
+			}
+			$found ??= $adjacentBlock->getDisplayedBlock();
+		}
 
-            if (!$tile instanceof GhostBlockTile) {
-                continue;
-            }
+		$displayedBlock = $fallback ?? $found ?? $this->ghostBlockPrototype;
+		$blockPosition = new BlockPosition($position->getFloorX(), $position->getFloorY(), $position->getFloorZ());
+		$translator = $session->getTypeConverter()->getBlockTranslator();
+		$this->overlayTracker->mark(
+			$session,
+			$world,
+			self::positionKey($position),
+			$position->getFloorX() >> 4,
+			$position->getFloorZ() >> 4
+		);
 
-            $this->processSendingChunk($tile, $player);
-        }
-    }
+		return [
+			UpdateBlockPacket::create(
+				$blockPosition,
+				$translator->internalIdToNetworkId($this->invisibleBlockPrototype->getStateId()),
+				UpdateBlockPacket::FLAG_NETWORK,
+				UpdateBlockPacket::DATA_LAYER_NORMAL
+			),
+			UpdateBlockPacket::create(
+				$blockPosition,
+				$translator->internalIdToNetworkId($displayedBlock->getStateId()),
+				UpdateBlockPacket::FLAG_NETWORK,
+				UpdateBlockPacket::DATA_LAYER_LIQUID
+			)
+		];
+	}
 
-    /**
-     * @param GhostBlockTile $tile
-     * @param Player $player
-     * @return void
-     */
-    private function processSendingChunk(GhostBlockTile $tile, Player $player): void
-    {
-        $pos = $tile->getPosition();
-        $networkSession = $player->getNetworkSession();
-        $world = $player->getWorld();
-        $block = $world->getBlock($pos);
-
-        if (!$block instanceof GhostBlock) {
-            return;
-        }
-
-        foreach ($this->processBlock($pos, $world, $networkSession->getTypeConverter()->getBlockTranslator()) as $packet) {
-            $networkSession->sendDataPacket($packet);
-        }
-    }
-
-    /**
-     * @param Vector3 $pos
-     * @param World $world
-     * @param BlockTranslator $translator
-     * @return UpdateBlockPacket[]
-     */
-    private function processBlock(Vector3 $pos, World $world, BlockTranslator $translator): array
-    {
-        $factory = CustomiesBlockFactory::getInstance();
-
-        $fallback = null;
-        $found = null;
-
-        foreach ($pos->sidesArray() as $adjPos) {
-            $adjBlock = $world->getBlock($adjPos);
-            if ($adjBlock instanceof Air) continue;
-
-            if (!$adjBlock instanceof GhostBlock) {
-                $fallback = $adjBlock;
-                break;
-            }
-
-            if ($found === null) {
-                $found = $adjBlock->getDisplayedBlock();
-            }
-        }
-
-        $displayedBlock = $fallback ?? $found ?? $factory->get("prism:ghost_block");
-        $blockPosition = new BlockPosition($pos->getFloorX(), $pos->getFloorY(), $pos->getFloorZ());
-
-        return [
-            UpdateBlockPacket::create(
-                $blockPosition,
-                $translator->internalIdToNetworkId($factory->get("prism:invisible_block")->getStateId()),
-                UpdateBlockPacket::FLAG_NETWORK,
-                UpdateBlockPacket::DATA_LAYER_NORMAL
-            ),
-            UpdateBlockPacket::create(
-                $blockPosition,
-                $translator->internalIdToNetworkId($displayedBlock->getStateId()),
-                UpdateBlockPacket::FLAG_NETWORK,
-                UpdateBlockPacket::DATA_LAYER_LIQUID
-            )
-        ];
-    }
+	private static function positionKey(Vector3 $position) : string{
+		return $position->getFloorX() . ":" . $position->getFloorY() . ":" . $position->getFloorZ();
+	}
 }

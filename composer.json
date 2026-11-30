@@ -1,0 +1,41 @@
+{
+  "name": "nhanaz-plugins/prism-ghost-block",
+  "description": "Ghost and invisible custom blocks for Axolotl-MP.",
+  "type": "project",
+  "license": "GPL-3.0-or-later",
+  "require": {
+    "php": "^8.4",
+    "ext-zip": "*"
+  },
+  "require-dev": {
+    "phpstan/phpstan": "^2.3.7"
+  },
+  "autoload": {
+    "psr-4": {
+      "PrismGhostBlock\\": "src/PrismGhostBlock/"
+    }
+  },
+  "config": {
+    "allow-plugins": false,
+    "platform": {
+      "php": "8.4.0"
+    },
+    "platform-check": true,
+    "sort-packages": true
+  },
+  "scripts": {
+    "check:composer": "composer validate --strict",
+    "lint": "@php tools/lint.php",
+    "analyse": "@php vendor/bin/phpstan analyse --configuration=phpstan.neon.dist --no-progress",
+    "test": "@php tests/run.php",
+    "test:integration": "@php tests/integration/run.php",
+    "test:phar": "@php tests/integration/validate-phar.php",
+    "check": [
+      "@check:composer",
+      "@lint",
+      "@analyse",
+      "@test",
+      "@test:integration"
+    ]
+  }
+}

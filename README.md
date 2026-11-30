@@ -1,46 +1,46 @@
-# Prism Studio - Ghost Block
-A PocketMine-MP plugin that adds ghost and invisible blocks to your server, perfect for creating visual illusions and secret constructions.
+# PrismGhostBlock
 
-## Features
-
-- **Ghost Block**: A transparent block that automatically displays the adjacent block, creating stunning visual illusions
-- **Invisible Block**: A completely transparent block with collision, ideal for hidden mechanisms and secret builds
-- **Custom Resource Pack**: Includes textures and models for both block types
-- **Performance Optimized**: Uses AsyncIterator for better performance when available
+PrismGhostBlock registers two custom blocks through the public AxolotlBucketLabs Customies API.
 
 ## Requirements
 
-- PocketMine-MP 5.0.0 or higher
-- **Customies** plugin (required dependency)
-- **AsyncIterator** virion (soft dependency - recommended for better performance)
+- Official Axolotl-MP with its supported block runtime and network packet APIs.
+- Customies with the `BlockRegistry` API.
+- A Bedrock client that accepts the bundled resource pack.
 
-## Installation
+## Build and install
 
-1. Download the plugin files
-2. Place the plugin folder in your `plugins/` directory
-3. Install **Customies** plugin (required)
-4. Install **AsyncIterator** virion (recommended)
-5. Restart your server
+Build the plugin with [DevTools](https://github.com/AxolotlBucketLabs/DevTools). Install `build/PrismGhostBlock.phar` and a compatible Customies plugin in the server's `plugins/` directory, then restart the server.
 
-## Usage
+The plugin loads during `STARTUP` so it registers block types before Axolotl-MP closes custom content registration. It adds `resources/pack.zip` to the server resource pack stack. The server does not require clients to accept the pack. Without it, the block textures and display names are unavailable.
 
-### Ghost Block
-- Place a ghost block next to any other block
-- The ghost block will automatically display the texture of the adjacent block
-- Perfect for creating floating block effects and visual illusions
+## Blocks
 
-### Invisible Block
-- Place invisible blocks where you want hidden collision
-- Players can walk through them but they provide solid collision
-- Ideal for secret passages and hidden mechanisms
+| Identifier | Behavior |
+| --- | --- |
+| `prism:ghost_block` | Uses the first adjacent non-air block as its client-side appearance. A chain of ghost blocks can display a nearby block. |
+| `prism:invisible_block` | Has a full server-side collision box and a transparent client texture. |
 
-## Configuration
-No configuration file is needed. The plugin works out of the box with default settings.
+Both blocks appear in the construction category. Place them from the creative inventory.
 
-## Dependencies
+The ghost appearance is sent through Bedrock's secondary block layer. PrismGhostBlock tracks only positions where it has sent an overlay, then clears those overlays when the server replaces a ghost block. The effect depends on client rendering behavior and may vary by Bedrock version.
 
-- **Customies**: Required for custom block registration
-- **AsyncIterator**: Soft dependency for performance optimization
+## Development
+
+Place the plugin folder in the server's `plugins/` directory with DevTools installed as a PHAR. Run `/devtools doctor PrismGhostBlock` and `/devtools build PrismGhostBlock` from the server console or as an operator. Build artifacts are written to `build/`.
+
+Install Composer dependencies, then run the repository checks and maximum-level PHPStan analysis:
+
+```sh
+export CUSTOMIES_ROOT=/path/to/Customies
+export AXOLOTL_POCKETMINE_ROOT=/path/to/Axolotl-MP
+composer run check
+```
+
+Local static analysis and integration checks use source checkouts. Set `CUSTOMIES_ROOT` and `AXOLOTL_POCKETMINE_ROOT` to compatible public Customies and official Axolotl-MP checkouts. GitHub Actions pins both dependencies to public commit SHAs in [the quality workflow](.github/workflows/build.yml).
+
+GitHub Actions runs the PHP 8.4 checks, builds the plugin with DevTools, and loads the PHAR through the pinned official Axolotl-MP revision.
 
 ## License
-This project is licensed under the [GNU General Public License v3.0](LICENSE) – see the LICENSE file for details.
+
+GPL-3.0-or-later. See [LICENSE](LICENSE) and [asset attribution](ASSET_ATTRIBUTION.md).
