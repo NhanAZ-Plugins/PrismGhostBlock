@@ -17,7 +17,7 @@ final class BlockRegistrar{
 	public const INVISIBLE_BLOCK_ID = "prism:invisible_block";
 
 	public static function register(BlockRegistry $blocks) : void{
-		$creativeInfo = new CreativeInventoryInfo(CreativeCategory::CONSTRUCTION);
+		$creativeInfo = new CreativeInventoryInfo(category: CreativeCategory::CONSTRUCTION);
 		$blocks->register(new BlockDefinition(
 			identifier: self::GHOST_BLOCK_ID,
 			factory: static fn(int $typeId) : GhostBlock => new GhostBlock($typeId),
