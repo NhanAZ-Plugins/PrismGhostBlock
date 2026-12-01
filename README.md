@@ -38,7 +38,7 @@ git clone --branch v2.0.0 https://github.com/AxolotlBucketLabs/ResourcePackManag
 composer run check
 ```
 
-Local static analysis and integration checks use source checkouts. Set `CUSTOMIES_ROOT` and `AXOLOTL_POCKETMINE_ROOT` to compatible public Customies and official Axolotl-MP checkouts. GitHub Actions pins both dependencies to public commit SHAs in [the quality workflow](.github/workflows/build.yml).
+Local PHPStan analysis uses source checkouts. Set `CUSTOMIES_ROOT` and `AXOLOTL_POCKETMINE_ROOT` to compatible public Customies and official Axolotl-MP checkouts. GitHub Actions pins both dependencies to public commit SHAs in [the quality workflow](.github/workflows/build.yml).
 
 GitHub Actions runs the PHP 8.4 checks, builds the plugin with DevTools, and loads the PHAR through the pinned official Axolotl-MP revision.
 
