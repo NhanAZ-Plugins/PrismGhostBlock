@@ -1,0 +1,10 @@
+{
+  "prism:ghost_block": {
+    "textures": "prism:ghost_block",
+    "sound": "stone"
+  },
+  "prism:invisible_block": {
+    "textures": "prism:invisible_block",
+    "sound": "stone"
+  }
+}

@@ -1,0 +1,18 @@
+{
+    "format_version": 1,
+    "header": {
+        "description": "Created by &bPrism Studio",
+        "name": "PrismGhostBlock",
+        "uuid": "bab3086d-9e73-4f5a-b856-5c92ce201eb3",
+        "version": [1, 0, 0],
+        "min_engine_version": [1, 12, 1]
+    },
+    "modules": [
+        {
+            "description": "Created by &bPrism Studio",
+            "type": "resources",
+            "uuid": "7797359c-d320-4b24-aaa6-3d9d66b9fb87",
+            "version": [1, 0, 0]
+        }
+    ]
+}

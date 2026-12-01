@@ -6,4 +6,5 @@
 - Keep mandatory CI focused on PHP 8.4, PHPStan at maximum level, and the DevTools PHAR build. Run optional tests only when changing the behavior they cover.
 - Preserve upstream authorship, the GPL license, and resource-pack asset attribution.
 - Keep public docs concise and focused on installation, behavior, and actual limitations. Record verification evidence in maintenance notes.
+- Store resource packs in `resources/<plugin name>/` and let ResourcePackManager compile and register them. Keep `tools/` only for required analysis bootstraps or dependency preparation.
 - Use focused Conventional Commits. Push only to repositories authorized by the task.

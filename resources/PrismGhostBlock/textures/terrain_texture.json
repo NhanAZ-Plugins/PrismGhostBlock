@@ -1,0 +1,14 @@
+{
+  "num_mip_levels": 4,
+  "padding": 8,
+  "resource_pack_name": "vanilla",
+  "texture_data": {
+    "prism:ghost_block": {
+      "textures": "textures/blocks/ghost_block"
+    },
+    "prism:invisible_block": {
+      "textures": "textures/blocks/invisible_block"
+    }
+  },
+  "texture_name": "atlas.terrain"
+}
