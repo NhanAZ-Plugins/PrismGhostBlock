@@ -8,6 +8,7 @@ use AxolotlBucketLabs\Customies\Customies;
 use AxolotlBucketLabs\Customies\registry\BlockRegistry;
 use AxolotlBucketLabs\ResourcePackManager\ResourcePackManager;
 use pocketmine\block\tile\TileFactory;
+use pocketmine\plugin\DisablePluginException;
 use pocketmine\plugin\PluginBase;
 use pocketmine\plugin\PluginException;
 use PrismGhostBlock\block\BlockRegistrar;
@@ -24,7 +25,9 @@ final class Loader extends PluginBase{
 		}
 		$this->blocks = $customies->getBlocks();
 
-		ResourcePackManager::compileAndRegister($this, forceRequired: $this->getServer()->getResourcePackManager()->resourcePacksRequired());
+		if(!ResourcePackManager::compileAndRegister($this, forceRequired: $this->getServer()->getResourcePackManager()->resourcePacksRequired())){
+			throw new DisablePluginException();
+		}
 		TileFactory::getInstance()->register(GhostBlockTile::class, [BlockRegistrar::GHOST_BLOCK_ID]);
 		BlockRegistrar::register($this->blocks);
 		new EventListener($this);
