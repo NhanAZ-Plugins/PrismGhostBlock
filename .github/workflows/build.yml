@@ -46,7 +46,7 @@ jobs:
       - name: Validate dependency revisions
         id: revisions
         env:
-          CUSTOMIES_API_REF: 07a16958bbcd35d118321153fcecbc3ceed839b3
+          CUSTOMIES_API_REF: f5be6d464acc2f665f744b11b3f534c162f624ba
           AXOLOTL_PM_ANALYSIS_REF: 6726c0e7ce7d7162fd19a7a5c18b461690fb56dd
         run: |
           set -euo pipefail
