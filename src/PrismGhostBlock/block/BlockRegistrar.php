@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace PrismGhostBlock\block;
 
 use AxolotlBucketLabs\Customies\CreativeInventoryInfo;
+use AxolotlBucketLabs\Customies\BlockDefinition;
+use AxolotlBucketLabs\Customies\BlockPalette;
 use AxolotlBucketLabs\Customies\registry\BlockRegistry;
 use pocketmine\block\Block;
-use pocketmine\data\bedrock\block\BlockStateData;
-use pocketmine\data\bedrock\block\convert\BlockStateReader;
 use pocketmine\inventory\CreativeCategory;
 use pocketmine\nbt\tag\CompoundTag;
 
@@ -18,22 +18,18 @@ final class BlockRegistrar{
 
 	public static function register(BlockRegistry $blocks) : void{
 		$creativeInfo = new CreativeInventoryInfo(CreativeCategory::CONSTRUCTION);
-		$blocks->register(
-			self::GHOST_BLOCK_ID,
-			static fn(int $typeId) : Block => new GhostBlock($typeId),
-			static fn(Block $block) : BlockStateData => BlockStateData::current(self::GHOST_BLOCK_ID, []),
-			static fn(int $typeId, BlockStateReader $state) : Block => new GhostBlock($typeId),
-			self::blockPalette("tile.prism:ghost_block.name", self::GHOST_BLOCK_ID),
+		$blocks->register(new BlockDefinition(
+			identifier: self::GHOST_BLOCK_ID,
+			factory: static fn(int $typeId) : GhostBlock => new GhostBlock($typeId),
+			palette: BlockPalette::fromNbt(self::blockPalette("tile.prism:ghost_block.name", self::GHOST_BLOCK_ID)),
 			creativeInfo: $creativeInfo
-		);
-		$blocks->register(
-			self::INVISIBLE_BLOCK_ID,
-			static fn(int $typeId) : Block => new InvisibleBlock($typeId),
-			static fn(Block $block) : BlockStateData => BlockStateData::current(self::INVISIBLE_BLOCK_ID, []),
-			static fn(int $typeId, BlockStateReader $state) : Block => new InvisibleBlock($typeId),
-			self::blockPalette("tile.prism:invisible_block.name", self::INVISIBLE_BLOCK_ID),
+		));
+		$blocks->register(new BlockDefinition(
+			identifier: self::INVISIBLE_BLOCK_ID,
+			factory: static fn(int $typeId) : InvisibleBlock => new InvisibleBlock($typeId),
+			palette: BlockPalette::fromNbt(self::blockPalette("tile.prism:invisible_block.name", self::INVISIBLE_BLOCK_ID)),
 			creativeInfo: $creativeInfo
-		);
+		));
 	}
 
 	private static function blockPalette(string $displayName, string $texture) : CompoundTag{
