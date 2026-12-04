@@ -22,18 +22,18 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-      - name: Check out ResourcePackManager 2.1.0
+      - name: Check out ResourcePackManager 2.1.0 development revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: AxolotlBucketLabs/ResourcePackManager
-          ref: b8e065754b92e6a98c2db7ce9a3d3182e6fce7c0 # ResourcePackManager 2.1.0
+          ref: f26958a56e81b08f317187e85f175f278f1fdbd2 # ResourcePackManager 2.1.0 development revision
           path: virions/ResourcePackManager
           persist-credentials: false
       - name: Validate dependency revisions
         id: revisions
         env:
-          CUSTOMIES_API_REF: 113ad206e7b062a60bde17aa6b7bc7aadfeaa583
-          AXOLOTL_PM_ANALYSIS_REF: 6726c0e7ce7d7162fd19a7a5c18b461690fb56dd
+          CUSTOMIES_API_REF: ea3253e3bc47d662b92d0ce580636778a3a318c9
+          AXOLOTL_PM_ANALYSIS_REF: 938ab537cad430ebfcaff0371297e39bc784b81c
         run: |
           set -euo pipefail
           for name in CUSTOMIES_API_REF AXOLOTL_PM_ANALYSIS_REF; do

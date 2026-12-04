@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace PrismGhostBlock;
 
 use AxolotlBucketLabs\Customies\Customies;
-use AxolotlBucketLabs\Customies\registry\BlockRegistry;
+use AxolotlBucketLabs\Customies\Registry\BlockRegistry;
 use AxolotlBucketLabs\ResourcePackManager\ResourcePackManager;
 use pocketmine\block\tile\TileFactory;
 use pocketmine\plugin\DisablePluginException;

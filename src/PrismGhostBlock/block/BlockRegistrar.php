@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace PrismGhostBlock\block;
 
-use AxolotlBucketLabs\Customies\CreativeInventoryInfo;
-use AxolotlBucketLabs\Customies\BlockDefinition;
-use AxolotlBucketLabs\Customies\BlockPalette;
-use AxolotlBucketLabs\Customies\registry\BlockRegistry;
+use AxolotlBucketLabs\Customies\Block\BlockDefinition;
+use AxolotlBucketLabs\Customies\Block\BlockPalette;
+use AxolotlBucketLabs\Customies\Item\CreativeInventoryInfo;
+use AxolotlBucketLabs\Customies\Registry\BlockRegistry;
 use pocketmine\block\Block;
 use pocketmine\inventory\CreativeCategory;
 use pocketmine\nbt\tag\CompoundTag;
