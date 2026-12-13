@@ -68,8 +68,8 @@ jobs:
           install-path: ./.php-bin
       - name: Install project dependencies
         run: composer install --prefer-dist --no-interaction --no-progress --no-scripts --no-plugins
-      - name: Install Customies development dependencies
-        run: composer install --working-dir=.customies --prefer-dist --no-interaction --no-progress --no-scripts --no-plugins
+      - name: Install Customies runtime dependencies
+        run: composer install --working-dir=.customies --no-dev --prefer-dist --no-interaction --no-progress --no-scripts --no-plugins
       - name: Install Axolotl-MP production dependencies
         run: composer install --working-dir=.axolotl --no-dev --prefer-dist --no-interaction --no-progress --no-scripts --no-plugins
       - name: Run required quality checks
